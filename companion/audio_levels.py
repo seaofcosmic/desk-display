@@ -189,6 +189,8 @@ class AppListener:
         self.names = [self.app] + [n for n in ("applemusic", "amplibraryagent", "itunes") if n != self.app]
         self.tried = set()
         self.log = print
+        self.verbose = False
+        self.scan_warned = False
         self.lock = threading.Lock()
         self.samples = np.zeros(FFT_SIZE)
         self.last_data = 0.0
@@ -198,27 +200,59 @@ class AppListener:
         self.spectrum = Spectrum(48000)       # proc-tap always delivers 48 kHz stereo
 
     def _candidates(self):
-        """(pid, name) of every process that might be playing Apple Music, best guess first."""
-        found = []
-        for p in self.psutil.process_iter(["pid", "name", "ppid"]):
-            name = (p.info.get("name") or "").lower().replace(" ", "")
+        """(pid, name) of every process that might be playing Apple Music, best guess first.
+
+        Processes start and exit all the time, so any one of them can vanish (NoSuchProcess) or refuse
+        to be looked at (AccessDenied) halfway through, and on Windows psutil's parent lookup can raise a
+        bare OSError when the system's process snapshot fails. Such a process is skipped. If the
+        process list itself can't be read, this returns nothing and the next look tries again.
+        Parents are asked for only for the few matching processes: on Windows each parent lookup takes
+        a snapshot of every process, so asking for all of them could stall the link to the display."""
+        ps = self.psutil
+        skip = (ps.Error, OSError, KeyError, ValueError)     # ps.Error covers NoSuchProcess, AccessDenied, ZombieProcess
+        try:
+            pids = list(ps.pids())
+        except skip as e:
+            self._scan_trouble(e)
+            return []
+        names, matches = {}, []
+        for pid in pids:
+            try:
+                raw = ps.Process(pid).name() or ""
+            except skip:
+                continue
+            name = raw.lower().replace(" ", "")
+            names[pid] = name
             for rank, want in enumerate(self.names):
                 if want in name:
-                    try:
-                        parent = (self.psutil.Process(p.info["ppid"]).name() or "").lower().replace(" ", "")
-                    except Exception:
-                        parent = ""
-                    top = 0 if want not in parent else 1        # the app's main process before its helpers
-                    found.append((rank, top, p.info["pid"], p.info.get("name") or name))
+                    matches.append((rank, want, pid, raw))
                     break
+        found = []
+        for rank, want, pid, raw in matches:
+            try:
+                parent = names.get(ps.Process(pid).ppid(), "")
+            except skip:
+                parent = ""                                  # gone, or no access: unknown parent, as before
+            top = 0 if want not in parent else 1             # the app's main process before its helpers
+            found.append((rank, top, pid, raw))
         found.sort()
         return [(pid, name) for _, _, pid, name in found]
 
+    def _scan_trouble(self, e):
+        """Says once (and every time with --verbose) that the process list couldn't be read."""
+        if not self.scan_warned or self.verbose:
+            self.scan_warned = True
+            self.log(f"Visualizer: couldn't list this computer's processes this time ({type(e).__name__}: {e}). "
+                     "Trying again in a few seconds.")
+
     def _find_pid(self):
-        for pid, name in self._candidates():
+        cands = self._candidates()
+        for pid, name in cands:
             if pid not in self.tried:
                 self.name = name
                 return pid
+        if cands:                        # every one failed to start: start over at the next look
+            self.tried.clear()
         return None
 
     def skip_current(self) -> bool:
@@ -251,19 +285,42 @@ class AppListener:
             pass
         self.cap, self.pid = None, None
 
+    def _alive(self, pid) -> bool:
+        try:
+            return self.psutil.pid_exists(pid)
+        except (self.psutil.Error, OSError):
+            return False
+
+    def _listen(self, pid):
+        cap = self.proctap.ProcessAudioCapture(pid, on_data=self._on_sound)
+        try:
+            cap.start()
+        except Exception:
+            try:
+                cap.close()
+            except Exception:
+                pass
+            raise
+        self.cap, self.pid = cap, pid
+
     def read(self) -> bytes:
         now = time.monotonic()
         if now >= self.next_look:            # every few seconds: is the app still the same process?
             self.next_look = now + 3.0
-            if self.pid is not None and not self.psutil.pid_exists(self.pid):
+            if self.pid is not None and not self._alive(self.pid):
                 self.close()
             if self.cap is None:
                 pid = self._find_pid()
                 if pid is not None:
-                    cap = self.proctap.ProcessAudioCapture(pid, on_data=self._on_sound)
-                    cap.start()
-                    self.cap, self.pid = cap, pid
-                    self.log(f"Visualizer: listening to {self.name} (process {pid}).")
+                    try:
+                        self._listen(pid)
+                        self.log(f"Visualizer: listening to {self.name} (process {pid}).")
+                    except Exception as e:   # it exited, or has no sound: try the next one at the next look
+                        self.tried.add(pid)
+                        self.next_look = now + 0.5
+                        if self.verbose:
+                            self.log(f"Visualizer: could not listen to {self.name} (process {pid}):",
+                                     f"{type(e).__name__}: {e}")
         with self.lock:
             samples, age = self.samples.copy(), now - self.last_data
         if self.cap is None or age > 0.5:
@@ -275,7 +332,8 @@ class Levels:
     """What the companion uses: read() gives the 16 bar heights for this moment.
 
     With app="applemusic" (the companion's default on Windows) the bars hear only that app.
-    If that can't be done on this computer, they fall back to everything the computer plays.
+    If that can't be done on this computer, the bars stay still: they never fall back to
+    everything the computer plays.
     """
 
     def __init__(self, log=print, verbose: bool = False, pretend: bool = False, app: str = None):
@@ -294,6 +352,7 @@ class Levels:
                 try:
                     self.listener = AppListener(app)
                     self.listener.log = log
+                    self.listener.verbose = verbose
                     self.real = self.app_only = True
                     log("Visualizer: following only the sound from Apple Music." if "applemusic" in app.lower()
                         else f"Visualizer: following only the sound from {app}.")
@@ -318,6 +377,15 @@ class Levels:
         log("Visualizer: this computer's sound cannot be read here, so the bars follow a made-up pattern.")
 
     def read(self, playing: bool) -> bytes:
+        """Never raises: whatever goes wrong while listening, the bars just stay empty this time."""
+        try:
+            return self._read(playing)
+        except Exception as e:
+            if self.verbose:
+                self.log("visualizer error:", repr(e))
+            return bytes(BARS)
+
+    def _read(self, playing: bool) -> bytes:
         if not playing or self.still:
             self.silent_since = None
             return bytes(BARS)
