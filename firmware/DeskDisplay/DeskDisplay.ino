@@ -6,7 +6,7 @@
 //   CLOCK      time and date
 //   WEATHER    current conditions and the next days
 //   REMINDERS  a checklist from reminders.txt on the computer, with timed alerts
-//   CALENDAR   the next 7 days from a Notion database
+//   CALENDAR   the next 14 days from a Notion database, overdue tasks first (LATE)
 //   SYSTEM     the computer's CPU, memory, disk and temperatures, plus this board's own
 //   SETTINGS   options for each app, saved on the board. "Look" switches the whole display
 //              between Minimal (amber) and Full color (a color per app, an animated sky in

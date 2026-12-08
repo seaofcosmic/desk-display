@@ -38,7 +38,10 @@ struct ReminderList {
 
 struct Alert { char time[10] = ""; char text[66] = ""; };
 
-static const int EVT_MAX = 10, LIST_ROWS = 5;
+// Up to 20 items (four pages of five), about 1.7 KB. The companion sends overdue tasks first,
+// with "LATE" as their day, then the next 14 days.
+static const int EVT_MAX = 20, LIST_ROWS = 5;
+static const uint32_t COL_LATE = 0xF0524Au;   // the LATE mark: a warm red that reads in both looks
 struct CalEvent { char day[10] = ""; char time[10] = ""; char title[66] = ""; };
 struct EventList {
   bool valid = false;        // false: show 'error' instead
@@ -805,7 +808,7 @@ static void drawCalendarScreen(const EventList& e, int page) {
     gfx->setTextColor(pal.accent, pal.bg);
     gfx->drawString("ALL CLEAR", SCREEN_W / 2, 90);
     gfx->setFont(FONT_BODY);
-    gfx->drawString("Nothing in the next 7 days.", SCREEN_W / 2, 128);
+    gfx->drawString("Nothing in the next 14 days.", SCREEN_W / 2, 128);
     gfx->setTextDatum(lgfx::textdatum_t::top_left);
     return;
   }
@@ -817,7 +820,8 @@ static void drawCalendarScreen(const EventList& e, int page) {
     int y = REM_ROW_Y + row * REM_ROW_H;
     gfx->setTextDatum(lgfx::textdatum_t::top_left);
     gfx->setFont(FONT_SMALL);
-    gfx->setTextColor(pal.dim, pal.bg);
+    bool late = strcmp(it.day, "LATE") == 0;     // an unfinished task past its due day; "time" holds that day
+    gfx->setTextColor(late ? COL_LATE : pal.dim, pal.bg);
     gfx->drawString(it.day, 12, y + 5);
     gfx->setFont(FONT_BODY);
     gfx->setTextColor(pal.accent, pal.bg);
@@ -827,7 +831,7 @@ static void drawCalendarScreen(const EventList& e, int page) {
     gfx->drawFastHLine(8, y + REM_ROW_H - 1, SCREEN_W - 16, pal.rust);
   }
   gfx->endWrite();
-  drawListFooter("NEXT 7 DAYS", page, eventPages(e));
+  drawListFooter("NEXT 14 DAYS", page, eventPages(e));
 }
 
 // ---------------------------------------------------------------- SYSTEM
