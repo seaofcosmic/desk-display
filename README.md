@@ -6,7 +6,7 @@ A desk screen for the ESP32 "Cheap Yellow Display" (ESP32-2432S028R). It plugs i
 - **Clock:** time and date. In the Full color look it sits on a moving sky, with the sun or moon crossing it through the day.
 - **Weather:** current conditions and the next two days for your city.
 - **Reminders:** a checklist you keep in a text file on the computer, with optional timed alerts.
-- **Calendar:** the next 7 days from a Notion database, with an alert 10 minutes before timed items.
+- **Calendar:** the next 14 days from a Notion database, with unfinished overdue tasks at the top marked LATE, and an alert 10 minutes before timed items.
 - **System:** your computer's CPU, memory, disk and temperatures, plus the board's own.
 - **Settings:** options for each app, and the display's look.
 
@@ -155,6 +155,12 @@ The one thing you need to add is a token, which lets the companion read that dat
 4. Restart the companion. Its window says which date column it is reading.
 
 The token stays in `settings.json` on your computer and is sent only to Notion. Treat it like a password: don't share that file.
+
+**What it shows:** today and the next 14 days, soonest first. Above them, in red, come tasks that are **LATE**: their due date has passed in the last 7 days and Done isn't ticked yet. Each LATE row shows the day it was due, oldest first. Tick Done in Notion and it leaves the display at the next refresh. After 7 days a LATE task drops off by itself.
+
+A row counts as a task (and can be LATE) when you added it yourself in Notion, or when the calendar sync brought it in from a calendar whose name contains "Canvas" (school assignments). Other synced rows, such as holidays or your own calendar's events, are events: once they're over, they simply leave the list. To change which synced calendars count as tasks, add `"notion_late_calendars": ["Canvas", "Another calendar"]` to `settings.json` (part of each calendar's name is enough), or `[]` so synced rows are never LATE.
+
+The display holds 20 items, four pages of five: at most 10 LATE ones, then what's coming up.
 
 The calendar refreshes every 5 minutes. If the database has more than one date column and it picks the wrong one, add `"notion_date_property": "Column name"` to `settings.json`.
 

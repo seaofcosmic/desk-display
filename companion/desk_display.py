@@ -10,7 +10,7 @@ and control the music app.
     Mac:     follows the Music app (Apple Music).
 
 It also keeps the display's clock set and sends it the weather for the city in
-settings.json, the list in reminders.txt, upcoming items from a Notion database,
+settings.json, the list in reminders.txt, upcoming and overdue items from a Notion database,
 and this computer's CPU, memory, disk and temperature readings.
 
 Run:   python desk_display.py            find the display and start
@@ -343,7 +343,11 @@ class Companion:
                     columns = notion_calendar.pick_columns(source, str(self.settings.get("notion_date_property") or ""))
                     source_id = source["id"]
                     self.log(f"Calendar: reading Notion dates from the '{columns[1]}' column.")
-                self.calendar_updates.put(("ok", notion_calendar.read_events(token, source_id, columns)))
+                late_from = self.settings.get("notion_late_calendars", notion_calendar.LATE_CALENDARS)
+                if isinstance(late_from, str):
+                    late_from = [late_from]
+                self.calendar_updates.put(("ok", notion_calendar.read_events(
+                    token, source_id, columns, late_calendars=[str(c) for c in late_from or []])))
                 have_data = True
                 wait = 5 * 60
             except Exception as e:
