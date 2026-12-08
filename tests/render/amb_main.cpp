@@ -26,11 +26,11 @@ int main() {
   canvas.setColorDepth(16); canvas.createSprite(SCREEN_W, SCREEN_H); uiBegin(&canvas); sceneBegin(&canvas);
   Weather w; ClockState c; c.known = true;
   // sunrise 6:27 (387), sunset 16:52 (1012)
-  const char* CLEAR  = "OK\nCULVER CITY\n18\nC\nCLEAR\n0\n22\n13\n17\n6 KM/H\n58%\n6:30 AM\nD|387|1012\nTODAY|0|22|13\nTUE|4|18|11\nWED|0|24|13\n";
-  const char* PARTLY = "OK\nCULVER CITY\n20\nC\nPARTLY CLOUDY\n1\n22\n13\n19\n13 KM/H\n61%\n4:50 PM\nD|387|1012\nTODAY|1|22|13\nTUE|4|18|11\nWED|0|24|13\n";
+  const char* CLEAR  = "OK\nDEMO CITY\n18\nC\nCLEAR\n0\n22\n13\n17\n6 KM/H\n58%\n6:30 AM\nD|387|1012\nTODAY|0|22|13\nTUE|4|18|11\nWED|0|24|13\n";
+  const char* PARTLY = "OK\nDEMO CITY\n20\nC\nPARTLY CLOUDY\n1\n22\n13\n19\n13 KM/H\n61%\n4:50 PM\nD|387|1012\nTODAY|1|22|13\nTUE|4|18|11\nWED|0|24|13\n";
   const char* CLOUDY = "OK\nSEATTLE\n11\nC\nCLOUDY\n2\n12\n7\n9\n8 KM/H\n62%\n4:55 PM\nD|387|1012\nTODAY|2|12|7\nSAT|2|11|6\nSUN|4|10|6\n";
-  const char* RAIN   = "OK\nCULVER CITY\n14\nC\nRAIN\n4\n16\n11\n13\n19 KM/H\n88%\n3:05 PM\nD|387|1012\nTODAY|4|16|11\nTUE|4|16|11\nWED|2|19|12\n";
-  const char* OLD    = "OK\nCULVER CITY\n61\nF\nCLEAR\n0\n72\n55\n60\n4 MPH\n70%\n11:20 PM\nN\nTODAY|0|72|55\nTUE|4|64|52\nWED|0|75|56\n";
+  const char* RAIN   = "OK\nDEMO CITY\n14\nC\nRAIN\n4\n16\n11\n13\n19 KM/H\n88%\n3:05 PM\nD|387|1012\nTODAY|4|16|11\nTUE|4|16|11\nWED|2|19|12\n";
+  const char* OLD    = "OK\nDEMO CITY\n61\nF\nCLEAR\n0\n72\n55\n60\n4 MPH\n70%\n11:20 PM\nN\nTODAY|0|72|55\nTUE|4|64|52\nWED|0|75|56\n";
 
   // ---- weather skies at sunrise and sunset
   fullColorMode = true;

@@ -131,7 +131,7 @@ The first touch only wakes the screen and does nothing else. An alert wakes it t
 
 ## Weather
 
-Set `"city"` in `companion/settings.json`, then restart the companion. It is set to Culver City. If the wrong place comes up, add the state or country, like `"Springfield, Illinois"`.
+Set `"city"` in `companion/settings.json`, then restart the companion. If the wrong place comes up, add the state or country, like `"Springfield, Illinois"`.
 
 ## Reminders
 

@@ -20,7 +20,7 @@ fc = {"current": {"temperature_2m": 17.6, "relative_humidity_2m": 58, "apparent_
                 "sunrise": ["2026-11-16T06:27", "2026-11-17T06:28", "2026-11-18T06:29"],
                 "sunset": ["2026-11-16T16:52", "2026-11-17T16:51", "2026-11-18T16:51"]}}
 to_ascii = lambda s, n: s.encode("ascii", "replace")[:n]
-pl = extras.weather_payload(("Culver City", 34, -118), fc, False, False, to_ascii, datetime.datetime(2026, 11, 16, 16, 50)).split(b"\n")
+pl = extras.weather_payload(("Demo City", 0, 0), fc, False, False, to_ascii, datetime.datetime(2026, 11, 16, 16, 50)).split(b"\n")
 assert pl[12] == b"D|387|1012", pl[12]
 assert pl[13].startswith(b"TODAY|"), pl[13]
 print("payload:", pl[:14])
