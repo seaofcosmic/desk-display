@@ -55,7 +55,7 @@ int main(int argc, char** argv) {
       switch (e.what) {
         case 0: { std::string t; uint32_t ep = 1794787200u / 86400 * 86400 + 23 * 3600 + 20 * 60; for (int i = 0; i < 4; ++i) t += (char)((ep >> (8 * i)) & 255); t += (char)0;
                   feed('T', t); feed('M', "Midnight Drive\nThe Night Owls\nFirst Light"); feed('S', state(true, 0, 200000)); feed('A', art("art_orange"));
-                  feed('W', "OK\nCULVER CITY\n61\nF\nCLEAR\n0\n72\n55\n60\n4 MPH\n70%\n11:20 PM\nN|387|1012\nTODAY|0|72|55\nTUE|4|64|52\nWED|0|75|56\n"); break; }
+                  feed('W', "OK\nDEMO CITY\n61\nF\nCLEAR\n0\n72\n55\n60\n4 MPH\n70%\n11:20 PM\nN|387|1012\nTODAY|0|72|55\nTUE|4|64|52\nWED|0|75|56\n"); break; }
         case 1: feed('M', "Paper Lanterns\nThe Night Owls\nFirst Light"); pos = 0; break;
         case 2: feed('A', art("art_blue")); break;
         case 3: feed('M', "Glass\nThe Night Owls\nFirst Light"); pos = 0; break;

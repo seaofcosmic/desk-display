@@ -20,7 +20,7 @@ int main() {
   c.epoch = 1794816000u + 12*3600 + 48*60 + 7; drawClockScreen(c); dump("m4_clock1248.ppm");
   c.h24 = true; c.epoch += 9*3600; drawClockScreen(c); dump("m5_clock24.ppm");
   Weather w;
-  parseWeather("OK\nCULVER CITY\n68\nF\nPARTLY CLOUDY\n1\n72\n55\n66\n8 MPH\n61%\n7:42 AM\nTODAY|1|72|55\nTUE|4|64|52\nWED|0|75|56\n", w); drawWeatherScreen(w); dump("m6_weather.ppm");
+  parseWeather("OK\nDEMO CITY\n68\nF\nPARTLY CLOUDY\n1\n72\n55\n66\n8 MPH\n61%\n7:42 AM\nTODAY|1|72|55\nTUE|4|64|52\nWED|0|75|56\n", w); drawWeatherScreen(w); dump("m6_weather.ppm");
   parseWeather("OK\nMINNEAPOLIS\n-12\nC\nTHUNDERSTORM\n6\n-8\n-19\n-20\n34 KM/H\n100%\n23:05\nTODAY|6|-8|-19\nTHU|5|-10|-21\nFRI|3|-2|-9\n", w); drawWeatherScreen(w); dump("m7_weather2.ppm");
   parseWeather("OK\nPHOENIX\n104\nF\nCLEAR\n0\n108\n84\n101\n5 MPH\n9%\n3:10 PM\nTODAY|0|108|84\nSAT|2|99|80\nSUN|4|95|78\n", w); drawWeatherScreen(w); dump("m8_weather3.ppm");
   parseWeather("ERR\nSet your city in settings.json\n", w); drawWeatherScreen(w); dump("m9_weather_err.ppm");
