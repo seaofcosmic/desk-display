@@ -230,3 +230,7 @@ Not checked yet, so expect some adjusting when the board arrives:
 - The live Notion and weather lookups. The machine this was built on could not reach either service.
 - Reading Apple Music through the real Windows media controls and through real AppleScript on a Mac.
 - Temperature readings on Windows.
+
+---
+
+_Edited with assistance from Claude Code._
