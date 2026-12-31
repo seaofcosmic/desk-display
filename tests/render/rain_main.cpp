@@ -17,9 +17,9 @@ int main() {
   canvas.setColorDepth(16); canvas.createSprite(SCREEN_W, SCREEN_H); uiBegin(&canvas); sceneBegin(&canvas);
   fullColorMode = true;
   Weather w; ClockState c; c.known = true; c.epoch = at(10, 8);
-  const char* RAIN  = "OK\nCULVER CITY\n14\nC\nRAIN\n4\n16\n11\n13\n19 KM/H\n88%\n3:05 PM\nD|387|1012\nTODAY|4|16|11\nTUE|4|16|11\nWED|2|19|12\n";
-  const char* STORM = "OK\nCULVER CITY\n13\nC\nTHUNDERSTORM\n6\n15\n10\n12\n24 KM/H\n93%\n3:05 PM\nD|387|1012\nTODAY|6|15|10\nTUE|4|16|11\nWED|2|19|12\n";
-  const char* SNOW  = "OK\nCULVER CITY\n-2\nC\nSNOW\n5\n0\n-4\n-6\n10 KM/H\n80%\n3:05 PM\nD|387|1012\nTODAY|5|0|-4\nTUE|4|16|11\nWED|2|19|12\n";
+  const char* RAIN  = "OK\nDEMO CITY\n14\nC\nRAIN\n4\n16\n11\n13\n19 KM/H\n88%\n3:05 PM\nD|387|1012\nTODAY|4|16|11\nTUE|4|16|11\nWED|2|19|12\n";
+  const char* STORM = "OK\nDEMO CITY\n13\nC\nTHUNDERSTORM\n6\n15\n10\n12\n24 KM/H\n93%\n3:05 PM\nD|387|1012\nTODAY|6|15|10\nTUE|4|16|11\nWED|2|19|12\n";
+  const char* SNOW  = "OK\nDEMO CITY\n-2\nC\nSNOW\n5\n0\n-4\n-6\n10 KM/H\n80%\n3:05 PM\nD|387|1012\nTODAY|5|0|-4\nTUE|4|16|11\nWED|2|19|12\n";
   parseWeather(RAIN, w);
   drawWeatherScreen(w, c); for (int i = 0; i < 40; ++i) drawWeatherSky(w, c, true); dump("r1_rain");
   for (int i = 0; i < 300; ++i) drawWeatherSky(w, c, true); dump("r2_rain_later");

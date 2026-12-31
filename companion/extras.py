@@ -79,7 +79,7 @@ def _get_json(url: str, timeout: float = 8.0):
 
 
 def find_place(city: str):
-    """'Culver City' or 'Springfield, Illinois' -> (name, latitude, longitude)."""
+    """'Springfield' or 'Springfield, Illinois' -> (name, latitude, longitude)."""
     parts = [p.strip() for p in city.split(",") if p.strip()]
     hint = " ".join(parts[1:]).lower()
     url = "https://geocoding-api.open-meteo.com/v1/search?" + urllib.parse.urlencode(

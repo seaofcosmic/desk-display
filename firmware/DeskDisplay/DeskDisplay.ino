@@ -6,7 +6,7 @@
 //   CLOCK      time and date
 //   WEATHER    current conditions and the next days
 //   REMINDERS  a checklist from reminders.txt on the computer, with timed alerts
-//   CALENDAR   the next 7 days from a Notion database
+//   CALENDAR   the next 14 days from a Notion database, overdue tasks first (LATE)
 //   SYSTEM     the computer's CPU, memory, disk and temperatures, plus this board's own
 //   SETTINGS   options for each app, saved on the board. "Look" switches the whole display
 //              between Minimal (amber) and Full color (a color per app, an animated sky in
@@ -35,6 +35,14 @@
 
 // Must match the companion app.
 #define SERIAL_BAUD 460800
+
+// The RGB light on the back (E32R28T / ESP32-32E board). Each color is lit while its pin is LOW.
+#define LED_RED   22
+#define LED_GREEN 16
+#define LED_BLUE  17
+// The speaker amplifier's enable pin: LOW turns the amp on. The display makes no sound, so it is held
+// HIGH from the first moment of setup(). Never use it for anything else.
+#define SPEAKER_AMP_EN 4
 
 // ---------------------------------------------------------------- DISPLAY SETUP
 #if DISPLAY_DRIVER == 0
@@ -222,8 +230,8 @@ static void setLight(bool on) {
   static int last = -1;
   if ((int)on == last) return;
   last = on;
-  digitalWrite(4, on ? LOW : HIGH);     // red
-  digitalWrite(16, on ? LOW : HIGH);    // green; red + green together make yellow
+  digitalWrite(LED_RED, on ? LOW : HIGH);
+  digitalWrite(LED_GREEN, on ? LOW : HIGH);    // red + green together make yellow
 }
 
 // The colors an app's screen should use. In the Minimal look that is always the amber theme.
@@ -751,10 +759,13 @@ static void setupTouchCalibration() {
 
 // ---------------------------------------------------------------- SETUP / LOOP
 void setup() {
-  // The board's RGB light is on when these pins are low. Turn it off.
-  pinMode(4, OUTPUT);  digitalWrite(4, HIGH);
-  pinMode(16, OUTPUT); digitalWrite(16, HIGH);
-  pinMode(17, OUTPUT); digitalWrite(17, HIGH);
+  // Speaker amp off first (HIGH = off), then the RGB light off (also HIGH). The level is set before
+  // each pin becomes an output, so neither the amp nor the light blinks on for a moment.
+  for (int pin : { SPEAKER_AMP_EN, LED_RED, LED_GREEN, LED_BLUE }) {
+    gpio_set_level((gpio_num_t)pin, 1);
+    pinMode(pin, OUTPUT);
+    digitalWrite(pin, HIGH);
+  }
 
   Serial.setRxBufferSize(16384);
   Serial.begin(SERIAL_BAUD);
@@ -767,8 +778,8 @@ void setup() {
     // No screen found. Blink the red light and tell the computer.
     for (;;) {
       Serial.print("DT:ERR:NODISPLAY\n");
-      digitalWrite(4, LOW);  delay(300);
-      digitalWrite(4, HIGH); delay(700);
+      digitalWrite(LED_RED, LOW);  delay(300);
+      digitalWrite(LED_RED, HIGH); delay(700);
     }
   }
   lcd.setRotation(SCREEN_ROTATION);

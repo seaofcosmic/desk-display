@@ -19,7 +19,12 @@ static void delay(uint32_t ms) { usleep(ms * 1000); }
 static void pinMode(int, int) {}
 static int lightChanges = 0;
 static uint32_t millis();
-static void digitalWrite(int pin, int v) { if (pin == 4 && ++lightChanges <= 4) fprintf(stderr, "[light] red %s\n", v ? "off" : "ON"); }
+static void digitalWrite(int pin, int v) {
+  if (pin == 4 && v == LOW) fprintf(stderr, "[ERROR] speaker amp enable (IO4) driven LOW\n");
+  if (pin == 22 && ++lightChanges <= 4) fprintf(stderr, "[light] red %s\n", v ? "off" : "ON");
+}
+typedef int gpio_num_t;
+static int gpio_set_level(gpio_num_t pin, int v) { if (pin == 4 && !v) fprintf(stderr, "[ERROR] speaker amp enable (IO4) driven LOW\n"); return 0; }
 static float temperatureRead() { return 47.3f; }
 struct SimEsp { uint32_t getFreeHeap() { return 217 * 1024; } };
 static SimEsp ESP;

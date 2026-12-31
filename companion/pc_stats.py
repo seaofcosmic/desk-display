@@ -4,9 +4,13 @@ CPU, memory and disk work everywhere. Temperatures depend on the computer:
     Windows  CPU and graphics temperature if LibreHardwareMonitor (free) is running;
              graphics temperature from NVIDIA cards without it.
     Mac      not available. macOS does not give temperatures to ordinary apps.
+
+Kept light: the NVIDIA temperature is read straight from the driver's library (no extra programs
+started), and PowerShell is only started to ask LibreHardwareMonitor while it is actually running.
 """
 from __future__ import annotations
 
+import ctypes
 import json
 import os
 import subprocess
@@ -61,24 +65,67 @@ def pick_temps(sensors) -> tuple:
             gpu if gpu is not None else (max(gpu_all) if gpu_all else None))
 
 
-def _hardware_monitor() -> tuple:
-    for namespace in ("root/LibreHardwareMonitor", "root/OpenHardwareMonitor"):
-        out = _run(["powershell", "-NoProfile", "-Command",
-                    f"Get-CimInstance -Namespace {namespace} -ClassName Sensor -ErrorAction Stop | "
-                    "Where-Object SensorType -eq 'Temperature' | Select-Object Name,Value,Parent | ConvertTo-Json -Compress"])
-        if out:
-            try:
-                cpu, gpu = pick_temps(json.loads(out))
-            except ValueError:
-                continue
-            if cpu is not None or gpu is not None:
-                return cpu, gpu
+# Hardware monitor program -> the WMI namespace it fills in.
+MONITORS = {"librehardwaremonitor.exe": "root/LibreHardwareMonitor",
+            "openhardwaremonitor.exe": "root/OpenHardwareMonitor"}
+
+
+def _running_monitor() -> Optional[str]:
+    """The namespace of a hardware monitor that is running now, or None. Cheap: no programs started.
+    Raises if the process list can't be read this time; the caller keeps what it knew."""
+    for p in psutil.process_iter(["name"]):
+        ns = MONITORS.get((p.info.get("name") or "").lower())
+        if ns:
+            return ns
+    return None
+
+
+def _hardware_monitor(namespace: str) -> tuple:
+    out = _run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                f"Get-CimInstance -Namespace {namespace} -ClassName Sensor -ErrorAction Stop | "
+                "Where-Object SensorType -eq 'Temperature' | Select-Object Name,Value,Parent | ConvertTo-Json -Compress"])
+    if out:
+        try:
+            return pick_temps(json.loads(out))
+        except ValueError:
+            pass
     return None, None
 
 
-def _nvidia() -> Optional[int]:
-    out = _run(["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits"], timeout=5.0)
-    return _sane(out.splitlines()[0]) if out else None
+class Nvml:
+    """NVIDIA's driver library (nvml.dll on Windows, libnvidia-ml on Linux), loaded once and asked
+    directly: no nvidia-smi or PowerShell process each time."""
+
+    def __init__(self):
+        self.lib = None
+        self.handle = None
+        names = ([os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "nvml.dll"),
+                  os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "NVIDIA Corporation", "NVSMI", "nvml.dll")]
+                 if sys.platform == "win32" else ["libnvidia-ml.so.1"])
+        for name in names:
+            try:
+                lib = ctypes.CDLL(name)
+                if lib.nvmlInit_v2() != 0:
+                    continue
+                handle = ctypes.c_void_p()
+                if lib.nvmlDeviceGetHandleByIndex_v2(0, ctypes.byref(handle)) != 0:
+                    lib.nvmlShutdown()
+                    continue
+                self.lib, self.handle = lib, handle
+                return
+            except Exception:
+                continue
+
+    def temp(self) -> Optional[int]:
+        if self.lib is None:
+            return None
+        t = ctypes.c_uint()
+        try:
+            if self.lib.nvmlDeviceGetTemperature(self.handle, 0, ctypes.byref(t)) != 0:   # 0 = the GPU core
+                return None
+        except Exception:
+            return None
+        return _sane(t.value)
 
 
 def _linux() -> tuple:
@@ -101,19 +148,43 @@ class PcStats:
             psutil.cpu_percent(interval=None)        # the first call only sets a starting point
             threading.Thread(target=self._temp_loop, daemon=True).start()
 
+    GPU_EVERY = 15        # seconds between graphics temperature readings (from the driver, cheap)
+    CPU_EVERY = 30        # seconds between asking the running hardware monitor (starts PowerShell)
+    LOOK_EVERY = 60       # seconds between checks for a hardware monitor that has started or stopped
+    NVML_RETRY = 300      # seconds between tries to load the NVIDIA library when it isn't there
+
     def _temp_loop(self):
-        misses = 0
+        nvml, nvml_tried = None, -1e9
+        monitor, monitor_looked, cpu_at = None, -1e9, -1e9
+        cpu = lhm_gpu = None
         while True:
-            cpu = gpu = None
-            if sys.platform == "win32":
-                cpu, gpu = _hardware_monitor()
-                if gpu is None:
-                    gpu = _nvidia()
-            elif sys.platform.startswith("linux"):
-                cpu, gpu = _linux()
-            self.cpu_temp, self.gpu_temp = cpu, gpu
-            misses = 0 if (cpu is not None or gpu is not None) else misses + 1
-            time.sleep(10 if misses < 3 else 120)     # nothing to read: stop asking so often
+            try:
+                now = time.monotonic()
+                if sys.platform.startswith("linux"):
+                    cpu, lhm_gpu = _linux()
+                elif sys.platform == "win32":
+                    if now - monitor_looked >= self.LOOK_EVERY:
+                        monitor_looked = now
+                        try:
+                            found = _running_monitor()
+                        except Exception:
+                            found = monitor           # couldn't look this time: keep what we knew
+                        if found != monitor:
+                            monitor, cpu_at = found, -1e9
+                    if monitor is None:
+                        cpu = lhm_gpu = None
+                    elif now - cpu_at >= self.CPU_EVERY:
+                        cpu_at = now
+                        cpu, lhm_gpu = _hardware_monitor(monitor)
+                if (nvml is None or nvml.lib is None) and now - nvml_tried >= self.NVML_RETRY:
+                    nvml_tried = now
+                    nvml = Nvml()
+                gpu = nvml.temp() if nvml else None
+                self.cpu_temp = cpu
+                self.gpu_temp = gpu if gpu is not None else lhm_gpu
+            except Exception:
+                pass                              # a bad reading must never stop the readings
+            time.sleep(self.GPU_EVERY)
 
     def payload(self) -> Optional[bytes]:
         if not self.available:
