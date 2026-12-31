@@ -168,7 +168,7 @@ The calendar refreshes every 5 minutes. If the database has more than one date c
 
 CPU, memory and disk work on both Windows and Mac. Temperatures depend on the computer:
 
-- **Windows:** CPU and graphics temperature show up while LibreHardwareMonitor (a free app) is running. Without it, you still get graphics temperature if you have an NVIDIA card.
+- **Windows:** CPU and graphics temperature show up while LibreHardwareMonitor (a free app) is running. Without it, you still get graphics temperature if you have an NVIDIA card. The NVIDIA reading comes straight from the graphics driver every 15 seconds. LibreHardwareMonitor is asked every 30 seconds, and only while it's running, so without it the companion starts no extra programs at all.
 - **Mac:** macOS doesn't give temperatures to ordinary apps, so they show N/A.
 - **The board's own chip:** many of these boards have no working temperature sensor. If yours doesn't, CHIP TEMP shows N/A.
 
